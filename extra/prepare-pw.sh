@@ -61,6 +61,39 @@ cat feeds.conf
 endg
 
 # ---------------------------------------------------------------
+# 2.1) 修正 luci-app-passwall 同名包冲突（关键！）
+#    immortalwrt/luci feed 自带的 luci-app-passwall 已更新到 26.11.23，
+#    移除了 Iptables/Nftables_Transparent_Proxy 配置开关（透明代理改为硬编码
+#    依赖）。feeds install -a 默认选中 luci feed 的旧版，导致 seed 里的
+#    CONFIG_PACKAGE_luci-app-passwall_Nftables_Transparent_Proxy=y 在
+#    make defconfig 时因符号不存在而丢失 → 校验失败。
+#    官方 Openwrt-Passwall/passwall feed 的 26.12.1 保留该开关。
+#    这里删除 luci feed 的旧包软链与源码，强制只保留官方版。
+# ---------------------------------------------------------------
+group "强制使用官方 passwall feed 26.12.1（修复 luci feed 同名包冲突）"
+# 必须是官方版才有的透明代理开关，缺失则说明 feed 拉取异常
+grep -q 'Nftables_Transparent_Proxy' feeds/passwall/luci-app-passwall/Makefile || {
+  echo "::error::官方 passwall feed 缺 Nftables_Transparent_Proxy（feed 版本异常）"
+  exit 1
+}
+# 删除 luci feed 中的同名包（源码 + install 软链）
+rm -rf feeds/luci/applications/luci-app-passwall
+rm -f package/feeds/luci/luci-app-passwall
+# 强制从 passwall feed 重新安装（覆盖同名包软链）
+./scripts/feeds install -f -p passwall luci-app-passwall
+# 校验：install 软链必须指向官方 passwall feed，且 luci 版已不存在
+test -L package/feeds/passwall/luci-app-passwall || {
+  echo "::error::官方 passwall 包未成功安装到 package/feeds/passwall/"
+  exit 1
+}
+if [ -e package/feeds/luci/luci-app-passwall ]; then
+  echo "::error::luci feed 旧版 passwall 仍存在，会与官方版冲突"
+  exit 1
+fi
+echo "已强制使用官方 passwall feed 26.12.1（含 nftables 透明代理开关）"
+endg
+
+# ---------------------------------------------------------------
 # 2.5) luci-app-airoha-npu（rchen14b 版 v1.0.1）
 #      NPU 监控 + CPU 频率控制 + PLL 超频（500-1600MHz 直写寄存器）
 #      支持 AN7581/AN7583 双 SoC 检测，拷入 package/ 覆盖 feed 同名包
