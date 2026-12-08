@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# PassWall 精简版（xg-040g-md / xg-040g-mf）云端构建准备：
-# 基于个人光猫专版：PON/ONU 核心 + NPU 加速/超频 + 网络加速（BBR/RPS），
-# 唯一代理插件为 PassWall（Xray 单核心 + nftables 透明代理）。
-# 不含 QModem、短信转发、USB 4G/5G 模组驱动、OpenClash、PassWall2、
-# SingBox、NAS、脚本环境与额外主题（LuCI 默认 bootstrap + 简体中文）。
+# PassWall 精简版 + Argon 主题 + htop（xg-040g-md / xg-040g-mf）云端构建准备：
+# 基于 PassWall 精简版 20261206-0439（3f78dad）：PON/ONU 核心 + NPU 加速/超频
+# + 网络加速（BBR/RPS），唯一代理插件为 PassWall（Xray 单核心 + nftables 透明代理）。
+# 新增：Argon 美化主题（默认）+ htop 系统监控；保留概览页 CPU 频率/温度显示修复。
+# 不含 QModem、短信转发、USB 4G/5G 模组驱动、OpenClash、PassWall2、SingBox、NAS、脚本环境。
 # 由 .github/workflows/build-pw.yml 调用，运行在 GitHub-hosted runner 上。
 set -euo pipefail
 
@@ -418,10 +418,11 @@ uci commit network
 exit 0
 LAN25G
 
-# 3.4 默认简体中文（使用 LuCI 默认 bootstrap 主题，光猫专版不带额外主题）
+# 3.4 默认简体中文 + Argon 美化主题（本版带 luci-theme-argon）
 cat > "$OVL/etc/uci-defaults/99-lang" <<'LANG'
 #!/bin/sh
 uci -q set luci.main.lang='zh_cn'
+uci -q set luci.main.mediaurlbase='/luci-static/argon'
 uci -q commit luci
 exit 0
 LANG
@@ -612,15 +613,16 @@ fi
 # ---------------------------------------------------------------
 # 6) 严格校验：PassWall 精简版正反向双向校验
 # ---------------------------------------------------------------
-group "校验 PassWall 精简版包集合"
-# 正向：必须全部入选（PON/ONU 核心 + NPU/超频 + 中文 + BBR + PassWall/Xray）
+group "校验 PassWall + Argon + htop 版包集合"
+# 正向：必须全部入选（PON/ONU 核心 + NPU/超频 + 中文 + BBR + PassWall/Xray + Argon 主题 + htop）
 for p in luci-app-onu luci-app-pon-status airoha-ponctl airoha-pond airoha-pon-debug zoneinfo-core zoneinfo-asia \
          luci-app-airoha-npu \
          luci-i18n-base-zh-cn kmod-tcp-bbr autocore \
          luci-app-passwall luci-app-passwall_Nftables_Transparent_Proxy \
-         luci-app-passwall_INCLUDE_Xray xray-core kmod-nft-tproxy kmod-nft-socket; do
+         luci-app-passwall_INCLUDE_Xray xray-core kmod-nft-tproxy kmod-nft-socket \
+         luci-theme-argon htop; do
   if ! grep -q "^CONFIG_PACKAGE_${p}=y$" .config; then
-    echo "::error::PassWall 精简版缺少 ${p}"
+    echo "::error::PassWall + Argon + htop 版缺少 ${p}"
     exit 1
   fi
 done
@@ -641,14 +643,24 @@ for p in qmodem qfirehose \
          luci-app-openclash luci-app-ssr-plus \
          luci-app-passwall2 sing-box \
          luci-app-samba4 luci-app-minidlna luci-app-diskman filebrowser \
-         python3 htop \
+         python3 \
          usb-modeswitch kmod-usb-net-qmi-wwan kmod-mtk-t7xx \
-         luci-theme-argon luci-theme-aurora luci-app-aurora-config \
+         luci-theme-aurora luci-app-aurora-config \
          luci-theme-vantage luci-app-vantage \
          kmod-crypto-hw-eip93 kmod-cryptodev luci-app-cpufreq ; do
   if grep -q "^CONFIG_PACKAGE_${p}=y$" .config; then
-    echo "::error::PassWall 精简版不应包含 ${p}"
+    echo "::error::PassWall + Argon + htop 版不应包含 ${p}"
     exit 1
   fi
 done
-echo "PassWall 精简版包校验通过（PON/ONU 核心 + NPU/超频 + 网络加速 + PassWall/Xray，其余插件全部排除）"
+echo "PassWall + Argon + htop 版包校验通过（PON/ONU 核心 + NPU/超频 + 网络加速 + PassWall/Xray + Argon 主题 + htop，其余插件全部排除）"
+
+# 6.1) CPU 显示修复自检：Argon 主题下概览页仍需 temperature/frequency 数据源
+#      防止主题覆盖 uci-defaults/10_system.js 注入导致概览页 CPU 项显示 ?
+for f in /sbin/cpuinfo /sbin/cpufreq_real /sbin/tempinfo; do
+  [ -x "$OVL$f" ] || { echo "::error::CPU 显示数据源缺失：$f（概览页会显示 ?）"; exit 1; }
+done
+grep -q "callTempInfo" "$OVL/www/luci-static/resources/view/status/include/10_system.js" || {
+  echo "::error::概览页 10_system.js 未含温度/频率增强（Argon 可能覆盖了注入）"; exit 1;
+}
+echo "CPU 显示修复自检通过（cpufreq_real + 概览页温度/频率注入就位，兼容 Argon 主题）"

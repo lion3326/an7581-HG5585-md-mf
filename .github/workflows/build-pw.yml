@@ -144,4 +144,4 @@ jobs:
           gh release create "$TAG" dist/* \
             --repo "$GITHUB_REPOSITORY" \
             --title "PassWall 精简版固件 $(date +%Y%m%d-%H%M)" \
-            --notes "机型：xg-040g-md (airoha/an7581) / xg-040g-mf (airoha/an7583)；PassWall 精简版：PON/ONU 核心（ONU 管理/PON 状态/ponctl/pond/调试）+ 加速（luci-app-airoha-npu：NPU 监控/CPU 频率控制/PLL 超频 500-1600MHz，1400MHz 以上为超频档注意稳定性）+ 网络加速（BBR/RPS 多核分发/DNS 缓存）+ 2.5G 口桥接修复；唯一代理插件：PassWall（Xray 单核心 + nftables 透明代理，VLESS/VMess/Trojan/Reality 开箱即用）；使用 LuCI 默认主题 + 简体中文；不含 QModem/短信转发/USB 模组驱动/OpenClash/PassWall2/SingBox/SSR-Plus/NAS/脚本环境；固件批次 PW26。" || true
+            --notes "机型：xg-040g-md (airoha/an7581) / xg-040g-mf (airoha/an7583)；基于 PassWall 精简版 20261206-0439：PON/ONU 核心（ONU 管理/PON 状态/ponctl/pond/调试）+ 加速（luci-app-airoha-npu：NPU 监控/CPU 频率控制/PLL 超频 500-1600MHz，1400MHz 以上为超频档注意稳定性）+ 网络加速（BBR/RPS 多核分发/DNS 缓存）+ 2.5G 口桥接修复；唯一代理插件：PassWall（Xray 单核心 + nftables 透明代理，VLESS/VMess/Trojan/Reality 开箱即用）；新增 Argon 美化主题（默认）+ htop 系统监控；保留概览页 CPU 频率/温度显示修复（cpufreq_real）；简体中文；不含 QModem/短信转发/USB 模组驱动/OpenClash/PassWall2/SingBox/SSR-Plus/NAS/脚本环境；固件批次 PW26。" || true
