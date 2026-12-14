@@ -157,12 +157,19 @@ TZ
 
 
 # 3.1 概览页频率/温度显示：数据源脚本 /sbin/cpuinfo、/sbin/tempinfo 由 autocore 包
-#     与本仓库 overlay 双保险提供（overlay 优先），rpcd ACL 也由 autocore 提供，
-#     缺它概览页温度/频率/架构会显示 ?
+#     与本仓库 overlay 双保险提供（overlay 优先）。
+#     关键：新版 rpcd 的 file 对象按「路径白名单」授权，autocore 的 ACL 只开了
+#     getCPUInfo/getTempInfo ubus 方法，并未授权 fs.read(sysfs 频率) 与
+#     fs.exec(/sbin/cpufreq_real)。缺 ACL 时 overview 的 CPU 频率行显示 ?。
+#     必须把仓库自带的 pon-status.json ACL 装进 overlay（读 cpufreq sysfs +
+#     执行 cpufreq_real），否则前端三条频率兜底路径全被 PermissionError 挡住。
 mkdir -p "$OVL/sbin"
 install -m 0755 "$REPO/config/overlay/sbin/cpuinfo"      "$OVL/sbin/cpuinfo"
 install -m 0755 "$REPO/config/overlay/sbin/cpufreq_real" "$OVL/sbin/cpufreq_real"
 install -m 0755 "$REPO/config/overlay/sbin/tempinfo"     "$OVL/sbin/tempinfo"
+mkdir -p "$OVL/usr/share/rpcd/acl.d"
+install -m 0644 "$REPO/config/overlay/usr/share/rpcd/acl.d/pon-status.json" \
+                "$OVL/usr/share/rpcd/acl.d/pon-status.json"
 
 # 3.1b 概览页增强：CPU 温度 / CPU 频率 / 固件编译时间三行（与个人版同款修复版）
 BUILD_TIME="$(TZ='Asia/Shanghai' date '+%Y-%m-%d %H:%M')"
