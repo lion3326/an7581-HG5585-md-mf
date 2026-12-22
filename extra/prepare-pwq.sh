@@ -667,7 +667,7 @@ for p in qfirehose \
          luci-app-qmodem luci-app-qmodem-monitor \
          luci-app-qmodem-ttl luci-app-qmodem-ttlfw4 luci-app-qmodem-sms \
          luci-app-qmodem-mwan sms-forwarder \
-         luci-app-openclash luci-app-ssr-plus \
+         luci-app-ssr-plus \
          luci-app-passwall2 sing-box \
          luci-app-samba4 luci-app-minidlna luci-app-diskman filebrowser \
          python3 v2raya luci-app-v2raya \
