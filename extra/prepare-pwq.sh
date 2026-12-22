@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# PassWall + Argon + QModem 版（xg-040g-md / xg-040g-mf）云端构建准备：
+# PassWall + OpenClash + Argon + QModem 版（xg-040g-md / xg-040g-mf）云端构建准备：
 # 基于 PWV 版：PON/ONU 核心 + NPU 加速/超频 + 网络加速（BBR/RPS），
-# 代理插件为 PassWall（Xray 单核心 + nftables 透明代理），默认 Argon 美化主题 + 简体中文；
-# 另含 htop（进程监控）与 openssl-util（openssl 命令行工具）。
+# 代理插件为 PassWall（Xray 单核心 + nftables 透明代理）+ OpenClash（仅插件，不带内核），
+# 默认 Argon 美化主题 + 简体中文；另含 htop（进程监控）与 openssl-util（openssl 命令行工具）。
 # 新增：QModem main 最新版（4G/5G 模组管理 + 短信转发）+ USB 模组驱动。
-# 不含 OpenClash、PassWall2、SingBox、NAS 与脚本环境。
+# 不含 PassWall2、SingBox、V2RayA、NAS 与脚本环境。
 # 由 .github/workflows/build-pwq.yml 调用，运行在 GitHub-hosted runner 上。
 set -euo pipefail
 
@@ -632,21 +632,22 @@ if [ "$SUBTARGET" = "an7583" ]; then
 fi
 
 # ---------------------------------------------------------------
-# 6) 严格校验：PassWall + Argon + QModem 版正反向双向校验
+# 6) 严格校验：PassWall + OpenClash + Argon + QModem 版正反向双向校验
 # ---------------------------------------------------------------
-group "校验 PassWall + Argon + QModem 版包集合"
-# 正向：必须全部入选（PON/ONU 核心 + NPU/超频 + 中文 + BBR + PassWall/Xray + Argon + htop/openssl-util + QModem/USB）
+group "校验 PassWall + OpenClash + Argon + QModem 版包集合"
+# 正向：必须全部入选（PON/ONU 核心 + NPU/超频 + 中文 + BBR + PassWall/Xray + OpenClash + Argon + htop/openssl-util + QModem/USB）
 for p in luci-app-onu luci-app-pon-status airoha-ponctl airoha-pond airoha-pon-debug zoneinfo-core zoneinfo-asia \
          luci-app-airoha-npu \
          luci-i18n-base-zh-cn kmod-tcp-bbr autocore \
          luci-app-passwall luci-app-passwall_Nftables_Transparent_Proxy \
          luci-app-passwall_INCLUDE_Xray xray-core kmod-nft-tproxy kmod-nft-socket \
+         luci-app-openclash \
          htop openssl-util luci-theme-argon \
          qmodem luci-app-qmodem-next sms-forwarder-next \
          usb-modeswitch kmod-usb-net-qmi-wwan chat comgt \
          qmodem_INCLUDE_ADD_MTK_T7XX_SUPPORT kmod-mtk-t7xx; do
   if ! grep -q "^CONFIG_PACKAGE_${p}=y$" .config; then
-    echo "::error::PassWall + Argon + QModem 版缺少 ${p}"
+    echo "::error::PassWall + OpenClash + Argon + QModem 版缺少 ${p}"
     exit 1
   fi
 done
@@ -661,7 +662,7 @@ done
 # 注意：xray-core / luci-app-passwall / qmodem 全家 / USB 驱动现在是必需的，
 #       已从反向清单移除；bash / curl / jq 为 PassWall 依赖，也已移除。
 # 仍排除：老版 qmodem 派系（monitor/ttl/sms/mwan，与 next 派互斥）、sms-forwarder 传统版、
-#         OpenClash、PassWall2、SingBox、V2RayA、NAS、脚本环境、其他主题。
+#         PassWall2、SingBox、V2RayA、NAS、脚本环境、其他主题。
 for p in qfirehose \
          luci-app-qmodem luci-app-qmodem-monitor \
          luci-app-qmodem-ttl luci-app-qmodem-ttlfw4 luci-app-qmodem-sms \
@@ -674,8 +675,8 @@ for p in qfirehose \
          luci-theme-vantage luci-app-vantage \
          kmod-crypto-hw-eip93 kmod-cryptodev luci-app-cpufreq ; do
   if grep -q "^CONFIG_PACKAGE_${p}=y$" .config; then
-    echo "::error::PassWall + Argon + QModem 版不应包含 ${p}"
+    echo "::error::PassWall + OpenClash + Argon + QModem 版不应包含 ${p}"
     exit 1
   fi
 done
-echo "PassWall + Argon + QModem 版包校验通过（PON/ONU 核心 + NPU/超频 + 网络加速 + PassWall/Xray + Argon 主题 + htop/openssl-util + QModem/USB 模组）"
+echo "PassWall + OpenClash + Argon + QModem 版包校验通过（PON/ONU 核心 + NPU/超频 + 网络加速 + PassWall/Xray + OpenClash 无内核 + Argon 主题 + htop/openssl-util + QModem/USB 模组）"
